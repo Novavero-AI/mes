@@ -10,7 +10,7 @@ permissions:
 
 env:
   # The stage0-pe32 commit the Windows build runs on.
-  STAGE0_PE32: ff1c2ad86a91d3d7d086722ffed49dfe18dd50d0
+  STAGE0_PE32: a81c8374592e8e897c0863d31c6480ea69669009
 
 jobs:
   mes-m2:
@@ -45,7 +45,8 @@ jobs:
 
       # kaem.windows.run calls mkdir, which the chain does not build.
       # mescc-tools-extra's is built the way the chain builds kaem: M2-Planet,
-      # catm, M0, catm and hex2, on M2libc's x86/windows target.
+      # catm, M0, catm and hex2, on M2libc's x86/windows target and linked
+      # against the runtime it carries.
       - name: Build mkdir
         shell: pwsh
         working-directory: stage0-pe32/x86
@@ -55,12 +56,13 @@ jobs:
             'x86/windows/unistd.c', 'x86/windows/process.c', 'x86/windows/fcntl.c', 'fcntl.c',
             'x86/windows/sys/stat.c', 'ctype.c', 'stdlib.c', 'string.c', 'stdarg.h', 'stdio.h',
             'stdio.c', 'bootstrappable.c' | ForEach-Object { '-f'; "../M2libc/$_" }
+          $win = '../M2libc/x86/windows'
           step ./artifact/M2.exe --architecture x86 -D __windows__=1 @libc `
             -f ../mescc-tools-extra/mkdir.c -o artifact/mkdir.M1
           step ./artifact/catm.exe artifact/mkdir-0.M1 ../M2libc/x86/x86_defs.M1 `
-            libc-core.M1 libc-full.M1 artifact/mkdir.M1 pe-end-shim.M1
+            "$win/libc-core.M1" "$win/libc-full.M1" artifact/mkdir.M1 "$win/pe-end-shim.M1"
           step ./artifact/M0.exe artifact/mkdir-0.M1 artifact/mkdir.hex2
-          step ./artifact/catm.exe artifact/mkdir-0.hex2 PE32-i386.hex2 ntdll-i386.hex2 `
+          step ./artifact/catm.exe artifact/mkdir-0.hex2 "$win/PE32-i386.hex2" "$win/ntdll-i386.hex2" `
             artifact/mkdir.hex2
           step ./artifact/hex2.exe artifact/mkdir-0.hex2 artifact/mkdir.exe
 
