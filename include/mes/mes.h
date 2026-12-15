@@ -84,9 +84,10 @@ struct scm
   };
 };
 
-/* M2-Planet does not support pointer arithmetic.  Explicitly compensate
-   for that by multiplying with M2_CELL_SIZE when using cell
-   pointers. */
+/* What a cell offset is multiplied with, and a cell difference divided
+   by: a cell's size in bytes under M2-Planet, where cell pointer
+   arithmetic is done on M2_BYTE_PTR (see mes/lib-mini.h), and 1 for
+   other compilers. */
 #if __M2__
 #define M2_CELL_SIZE sizeof (struct scm)
 #else

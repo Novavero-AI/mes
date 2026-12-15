@@ -29,7 +29,7 @@ init_symbol (struct scm *x, long type, char const *name)
 {
   x->type = type;
   if (g_symbols == 0)
-    g_free = g_free + M2_CELL_SIZE;
+    g_free = (struct scm *) (M2_BYTE_PTR (g_free) + M2_CELL_SIZE);
   else
     {
       int length = strlen (name);
@@ -38,7 +38,7 @@ init_symbol (struct scm *x, long type, char const *name)
       x->cdr = string->string;
       hash_set_x (g_symbols, string, x);
     }
-  g_symbol = g_symbol + M2_CELL_SIZE;
+  g_symbol = (struct scm *) (M2_BYTE_PTR (g_symbol) + M2_CELL_SIZE);
   return x;
 }
 

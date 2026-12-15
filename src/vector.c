@@ -73,7 +73,8 @@ vector_ref_ (struct scm *x, long i)
   if (i >= x->length)
     error (cell_symbol_out_of_range,
            cons (make_number (i), cstring_to_symbol ("vector-ref")));
-  struct scm **loc = vector_body (x) + i * M2_PTR_SIZE;
+  struct scm **loc = (struct scm **) (M2_BYTE_PTR (vector_body (x))
+                                      + i * M2_PTR_SIZE);
   return *loc;
 }
 
@@ -92,7 +93,8 @@ vector_set_x_ (struct scm *x, long i, struct scm *e)
   if (i >= x->length)
     error (cell_symbol_out_of_range,
            cons (make_number (i), cstring_to_symbol ("vector-set!")));
-  struct scm **loc = vector_body (x) + i * M2_PTR_SIZE;
+  struct scm **loc = (struct scm **) (M2_BYTE_PTR (vector_body (x))
+                                      + i * M2_PTR_SIZE);
   *loc = e;
   return cell_unspecified;
 }

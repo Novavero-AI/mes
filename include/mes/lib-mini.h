@@ -37,13 +37,20 @@
 #define STDERR 2
 #endif
 
-/* M2-Planet does not support pointer arithmetic.  Explicitly compensate
-   for that by multiplying with M2_PTR_SIZE when using (char)
-   pointers. */
+/* M2-Planet 1.13.1 and earlier add an integer to a pointer, and
+   subtract two pointers, in bytes; later M2-Planet scales both by the
+   size of what the pointer points to, as C does.  The two agree on a
+   pointer to bytes, so under M2-Planet pointer arithmetic is done on
+   M2_BYTE_PTR of the pointer, an offset counted in bytes by multiplying
+   with M2_PTR_SIZE (or M2_CELL_SIZE, for a cell) and a difference
+   divided by it.  For other compilers M2_BYTE_PTR is the pointer itself
+   and the sizes are 1. */
 #if __M2__
 #define M2_PTR_SIZE sizeof (void*)
+#define M2_BYTE_PTR(p) ((unsigned char *) (p))
 #else
 #define M2_PTR_SIZE 1
+#define M2_BYTE_PTR(p) (p)
 #endif
 
 extern char **environ;

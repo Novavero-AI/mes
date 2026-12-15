@@ -42,7 +42,7 @@ getenv (char const *s)
         }
       /* else */
       /*   eputs ("not found!\n"); */
-      p = p + M2_PTR_SIZE;
+      p = (char **) (M2_BYTE_PTR (p) + M2_PTR_SIZE);
     }
 
   return 0;

@@ -99,7 +99,7 @@ gc_init ()
 long
 gc_used ()
 {
-  return (g_free - g_cells) / M2_CELL_SIZE;
+  return (M2_BYTE_PTR (g_free) - M2_BYTE_PTR (g_cells)) / M2_CELL_SIZE;
 }
 
 void
@@ -119,7 +119,7 @@ struct scm *
 gc_stats ()
 {
   gc_stats_ (0);
-  size_t arena_used = g_free - g_cells;
+  size_t arena_used = M2_BYTE_PTR (g_free) - M2_BYTE_PTR (g_cells);
   arena_used = arena_used / M2_CELL_SIZE;
   size_t arena_free = ARENA_SIZE - arena_used;
   struct scm *r = cell_nil;
@@ -134,7 +134,7 @@ struct scm *
 alloc (long n)
 {
   struct scm *x = g_free;
-  g_free = g_free + (n * M2_CELL_SIZE);
+  g_free = (struct scm *) (M2_BYTE_PTR (g_free) + (n * M2_CELL_SIZE));
   if (g_free >= g_cells_end)
     assert_msg (0, "alloc: out of memory");
   return x;
@@ -144,7 +144,7 @@ struct scm *
 make_cell (long type, struct scm *car, struct scm *cdr)
 {
   struct scm *x = g_free;
-  g_free = g_free + M2_CELL_SIZE;
+  g_free = (struct scm *) (M2_BYTE_PTR (g_free) + M2_CELL_SIZE);
   if (g_free >= g_cells_end)
     assert_msg (0, "make_cell: out of memory");
   x->type = type;
@@ -157,7 +157,7 @@ struct scm *
 make_pointer_cell (long type, long car, void *cdr)
 {
   struct scm *x = g_free;
-  g_free = g_free + M2_CELL_SIZE;
+  g_free = (struct scm *) (M2_BYTE_PTR (g_free) + M2_CELL_SIZE);
   if (g_free >= g_cells_end)
     assert_msg (0, "make_pointer_cell: out of memory");
   x->type = type;
@@ -170,7 +170,7 @@ struct scm *
 make_value_cell (long type, long car, long cdr)
 {
   struct scm *x = g_free;
-  g_free = g_free + M2_CELL_SIZE;
+  g_free = (struct scm *) (M2_BYTE_PTR (g_free) + M2_CELL_SIZE);
   if (g_free >= g_cells_end)
     assert_msg (0, "make_value_cell: out of memory");
   x->type = type;
@@ -190,7 +190,7 @@ copy_cell (struct scm *to, struct scm *from)
 struct scm *
 cell_ref (struct scm *cell, long index)
 {
-  return cell + (index * M2_CELL_SIZE);
+  return (struct scm *) (M2_BYTE_PTR (cell) + (index * M2_CELL_SIZE));
 }
 
 struct scm *
@@ -291,8 +291,8 @@ make_string_port (struct scm *x)        /*:((internal)) */
 void
 gc_cellcpy (struct scm *dest, struct scm *src, size_t n)
 {
-  void *p = src;
-  void *q = dest;
+  char *p = (char *) src;
+  char *q = (char *) dest;
   long dist = p - q;
   long t;
   long a;
@@ -359,8 +359,8 @@ gc_cellcpy (struct scm *dest, struct scm *src, size_t n)
           i = bytes_cells (a);
           n = n - i;
           c = i * M2_CELL_SIZE;
-          dest = dest + c;
-          src = src + c;
+          dest = (struct scm *) (M2_BYTE_PTR (dest) + c);
+          src = (struct scm *) (M2_BYTE_PTR (src) + c);
         }
       else if (t == TVECTOR || t == TSTRUCT)
         {
@@ -369,26 +369,27 @@ gc_cellcpy (struct scm *dest, struct scm *src, size_t n)
           struct scm **src_b = vector_body (src);
           for (i = 0; i < dest->length; i = i + 1)
             {
-              struct scm **loc = src_b + i * M2_PTR_SIZE;
+              struct scm **loc = (struct scm **) (M2_BYTE_PTR (src_b)
+                                                  + i * M2_PTR_SIZE);
               struct scm *value = *loc;
               long later = (long)value;
               later = later - dist;
 
-              loc = dest_b + i * M2_PTR_SIZE;
+              loc = (struct scm **) (M2_BYTE_PTR (dest_b) + i * M2_PTR_SIZE);
               *loc = (struct scm *)(later);
             }
 
           i = bytes_cells (vector_bytes (dest));
           n = n - i;
           c = i * M2_CELL_SIZE;
-          dest = dest + c;
-          src = src + c;
+          dest = (struct scm *) (M2_BYTE_PTR (dest) + c);
+          src = (struct scm *) (M2_BYTE_PTR (src) + c);
         }
       else
         {
           n = n - 1;
-          dest = dest + M2_CELL_SIZE;
-          src = src + M2_CELL_SIZE;
+          dest = (struct scm *) (M2_BYTE_PTR (dest) + M2_CELL_SIZE);
+          src = (struct scm *) (M2_BYTE_PTR (src) + M2_CELL_SIZE);
         }
     }
 }
@@ -398,7 +399,8 @@ gc_cellcpy (struct scm *dest, struct scm *src, size_t n)
 void
 gc_flip ()
 {
-  gc_cellcpy (g_cells, g_news, (g_free - g_news) / M2_CELL_SIZE);
+  gc_cellcpy (g_cells, g_news,
+              (M2_BYTE_PTR (g_free) - M2_BYTE_PTR (g_news)) / M2_CELL_SIZE);
 
   long dist = g_news - g_cells;
   g_free = g_free - dist;
@@ -524,19 +526,24 @@ gc_loop (struct scm *scan)
               struct scm **vb = vector_body (v);
               for (i = 0; i < l; i = i + 1)
                 {
-                  struct scm **loc = vb + i * M2_PTR_SIZE;
+                  struct scm **loc = (struct scm **) (M2_BYTE_PTR (vb)
+                                                      + i * M2_PTR_SIZE);
                   *loc = gc_copy (*loc);
                 }
-              scan = scan + ((bytes_cells (vector_bytes (v)) - 1) * M2_CELL_SIZE);
+              scan = (struct scm *) (M2_BYTE_PTR (scan)
+                                     + ((bytes_cells (vector_bytes (v)) - 1)
+                                        * M2_CELL_SIZE));
               break;
             }
         case TBYTES:
-          scan = scan + ((bytes_cells (scan->length) - 1) * M2_CELL_SIZE);
+          scan = (struct scm *) (M2_BYTE_PTR (scan)
+                                 + ((bytes_cells (scan->length) - 1)
+                                    * M2_CELL_SIZE));
           break;
         default:
           break;
         }
-      scan = scan + M2_CELL_SIZE;
+      scan = (struct scm *) (M2_BYTE_PTR (scan) + M2_CELL_SIZE);
     }
   gc_flip ();
 }
@@ -567,7 +574,8 @@ gc_ ()
 
   struct scm *new_cell_nil = g_free;
   struct scm *s;
-  for (s = cell_nil; s < g_symbol_max; s = s + M2_CELL_SIZE)
+  for (s = cell_nil; s < g_symbol_max;
+       s = (struct scm *) (M2_BYTE_PTR (s) + M2_CELL_SIZE))
     gc_copy (s);
 
   g_symbols = gc_copy (g_symbols);
@@ -656,7 +664,8 @@ gc_dump_state ()
 void
 gc_dump_arena (struct scm *cells, long size)
 {
-  struct scm *end = g_cells + (size * M2_CELL_SIZE);
+  struct scm *end = (struct scm *) (M2_BYTE_PTR (g_cells)
+                                    + (size * M2_CELL_SIZE));
   struct scm *dist = cells;
   int i;
   long t;
@@ -671,7 +680,7 @@ gc_dump_arena (struct scm *cells, long size)
   gc_dump_state ();
   while (end->type == 0 && end->car == 0 && end->cdr == 0)
     {
-      end = end - M2_CELL_SIZE;
+      end = (struct scm *) (M2_BYTE_PTR (end) - M2_CELL_SIZE);
       size = size - 1;
     }
   while (size > 0)
@@ -690,7 +699,8 @@ gc_dump_arena (struct scm *cells, long size)
               if (t == TPAIR
                   || t == TBINDING)
                 {
-                  dumps (ltoa ((cells->car - dist) / M2_CELL_SIZE));
+                  dumps (ltoa ((M2_BYTE_PTR (cells->car) - M2_BYTE_PTR (dist))
+                               / M2_CELL_SIZE));
                   /* dumps ("["); dumps (ltoa (a)); dumps ("]"); */
                 }
               else
@@ -715,7 +725,8 @@ gc_dump_arena (struct scm *cells, long size)
                       a = a - 1;
                     }
                   dumpc ('"');
-                  cells = cells + c * M2_CELL_SIZE;
+                  cells = (struct scm *) (M2_BYTE_PTR (cells)
+                                          + c * M2_CELL_SIZE);
                   size = size - c;
                 }
               else if (t == TCONTINUATION
@@ -727,7 +738,8 @@ gc_dump_arena (struct scm *cells, long size)
                        || t == TSYMBOL
                        || t == TVALUES)
                 {
-                  dumps (ltoa ((cells->cdr - dist) / M2_CELL_SIZE));
+                  dumps (ltoa ((M2_BYTE_PTR (cells->cdr) - M2_BYTE_PTR (dist))
+                               / M2_CELL_SIZE));
                   /* dumps ("["); dumps (ltoa (d)); dumps ("]"); */
                 }
               else if (t == TNUMBER)
@@ -739,7 +751,7 @@ gc_dump_arena (struct scm *cells, long size)
                 }
               else
                 {
-                  cells = cells + M2_CELL_SIZE;
+                  cells = (struct scm *) (M2_BYTE_PTR (cells) + M2_CELL_SIZE);
                   size = size - 1;
                 }
             }

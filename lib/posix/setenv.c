@@ -37,7 +37,7 @@ setenv (char const *s, char const *v, int overwrite_p)
           if (q[0] == '=')
             break;
         }
-      p = p + M2_PTR_SIZE;
+      p = (char **) (M2_BYTE_PTR (p) + M2_PTR_SIZE);
     }
   char *entry = malloc (length + strlen (v) + 2);
   int end_p = p[0] == 0;

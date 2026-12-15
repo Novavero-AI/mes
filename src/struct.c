@@ -31,8 +31,10 @@ make_struct (struct scm *type, struct scm *fields, struct scm *printer)
 
   struct scm **vb= vector_body (x);
   struct scm **loc;
-  loc = vb + 0 * M2_PTR_SIZE; *loc = type;    /* `0` is the type */
-  loc = vb + 1 * M2_PTR_SIZE; *loc = printer; /* `1` is the printer */
+  loc = (struct scm **) (M2_BYTE_PTR (vb) + 0 * M2_PTR_SIZE);
+  *loc = type;                                /* `0` is the type */
+  loc = (struct scm **) (M2_BYTE_PTR (vb) + 1 * M2_PTR_SIZE);
+  *loc = printer;                             /* `1` is the printer */
   long i;
   struct scm *e;
   for (i = 2; i < size; i = i + 1)            /* `i` are the actual values */
@@ -43,7 +45,8 @@ make_struct (struct scm *type, struct scm *fields, struct scm *printer)
           e = fields->car;
           fields = fields->cdr;
         }
-      loc = vb + i * M2_PTR_SIZE; *loc = e;
+      loc = (struct scm **) (M2_BYTE_PTR (vb) + i * M2_PTR_SIZE);
+      *loc = e;
     }
   return x;
 }
@@ -63,7 +66,8 @@ struct_ref_ (struct scm *x, long i)
     error (cell_symbol_wrong_type_arg, cons (x, cstring_to_symbol ("struct-ref")));
   if (i >= x->length)
     error (cell_symbol_out_of_range, cons (make_number (i), cstring_to_symbol ("struct-ref")));
-  struct scm **loc = vector_body (x) + i * M2_PTR_SIZE;
+  struct scm **loc = (struct scm **) (M2_BYTE_PTR (vector_body (x))
+                                      + i * M2_PTR_SIZE);
   return *loc;
 }
 
@@ -74,7 +78,8 @@ struct_set_x_ (struct scm *x, long i, struct scm *e)
     error (cell_symbol_wrong_type_arg, cons (x, cstring_to_symbol ("struct-set!")));
   if (i >= x->length)
     error (cell_symbol_out_of_range, cons (make_number (i), cstring_to_symbol ("struct-set!")));
-  struct scm **loc = vector_body (x) + i * M2_PTR_SIZE;
+  struct scm **loc = (struct scm **) (M2_BYTE_PTR (vector_body (x))
+                                      + i * M2_PTR_SIZE);
   *loc = e;
   return cell_unspecified;
 }
