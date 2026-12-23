@@ -10,7 +10,7 @@ permissions:
 
 env:
   # The stage0-pe32 commit the Windows build runs on.
-  STAGE0_PE32: a81c8374592e8e897c0863d31c6480ea69669009
+  STAGE0_PE32: bf8befe55c730da384ba7bf1a3eb6ec63e1a538d
 
 jobs:
   mes-m2:
@@ -52,8 +52,9 @@ jobs:
         working-directory: stage0-pe32/x86
         run: |
           function step { & $args[0] @($args | Select-Object -Skip 1); if ($LASTEXITCODE -ne 0) { throw "$($args[0]) exited $LASTEXITCODE" } }
-          $libc = 'sys/types.h', 'stddef.h', 'sys/utsname.h', 'x86/windows/ntdll.c',
-            'x86/windows/unistd.c', 'x86/windows/process.c', 'x86/windows/fcntl.c', 'fcntl.c',
+          $libc = 'sys/types.h', 'stddef.h', 'sys/utsname.h', 'x86/windows/utf8.c',
+            'x86/windows/ntdll.c', 'x86/windows/unistd.c', 'x86/windows/process.c',
+            'x86/windows/fcntl.c', 'fcntl.c',
             'x86/windows/sys/stat.c', 'ctype.c', 'stdlib.c', 'string.c', 'stdarg.h', 'stdio.h',
             'stdio.c', 'bootstrappable.c' | ForEach-Object { '-f'; "../M2libc/$_" }
           $win = '../M2libc/x86/windows'
