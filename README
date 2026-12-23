@@ -3,6 +3,11 @@
 
 #+SUBTITLE: Maxwell Equations of Software
 
+This is Novavero's fork of GNU Mes, which adds a port to x86 Windows.
+[[https://github.com/Novavero-AI/nova-pkgs][nova-pkgs]] builds its Windows toolchain from commits of the =master= branch.
+Report a problem with the port in [[https://github.com/Novavero-AI/nova-pkgs/issues][nova-pkgs' issues]], and one with GNU Mes
+itself to bug-mes@gnu.org.
+
 [[https://www.gnu.org/software/mes][GNU Mes]] is a Scheme interpreter and C compiler for bootstrapping the GNU
 System.  It has helped to decimate the number and size of binary seeds
 that were used in the bootstrap of [[https://www.gnu.org/software/guix][GNU Guix]] 1.0.  Recently, version
